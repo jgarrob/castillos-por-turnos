@@ -57,3 +57,35 @@ export function totalCost(item, qty, prices) {
 export function unitYield(item) {
   return item === 'food' ? getParams().market.foodLot : 1;
 }
+
+/* ---------- Precio creciente de las catapultas (spec 002, FR-031 a FR-033) ---------- */
+
+/**
+ * Precio de la catapulta que se compraría teniendo `extra` más de las que el jugador ya tiene.
+ * Es el precio de mercado del turno (igual para ambos jugadores) más un recargo personal.
+ */
+export function catapultUnitPrice(state, playerIdx, extra = 0) {
+  const owned = state.players[playerIdx].catapults + extra;
+  const growth = getParams().market.catapultPriceGrowth;
+  return Math.max(1, Math.round(state.market.prices.catapult * (1 + growth * owned)));
+}
+
+/** Coste de comprar `qty` catapultas: cada una se cobra según las que ya se tengan al comprarla. */
+export function catapultCost(state, playerIdx, qty) {
+  let total = 0;
+  for (let k = 0; k < qty; k++) total += catapultUnitPrice(state, playerIdx, k);
+  return total;
+}
+
+/** Mayor número de catapultas cuyo coste no supera el oro del jugador. */
+export function maxAffordableCatapults(state, playerIdx) {
+  const gold = state.players[playerIdx].gold;
+  let n = 0, spent = 0;
+  for (;;) {
+    const next = catapultUnitPrice(state, playerIdx, n);
+    if (spent + next > gold) return n;
+    spent += next;
+    n++;
+    if (n > 100000) return n; // salvaguarda; con 10 % de recargo nunca se alcanza
+  }
+}

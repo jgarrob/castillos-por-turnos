@@ -27,6 +27,11 @@ export function createStats() {
     firstAttackTurn: 0, // turno global del primer ataque (0 = ninguno)
     turnsInFinalPhase: 0,
     starvationDeaths: 0,
+    maxFood: 0, // máxima comida acumulada (logro Granero)
+    archerKills: 0, // bajas causadas por disparos de arqueros (logro Lluvia de flechas)
+    scoreAtMidgame: null, // { self, foe } en la ronda central (logro Remontada)
+    assassinsKilled: 0, // asesinos rivales muertos por ataques a distancia
+    catapultsDestroyed: 0, // catapultas rivales destruidas por bombardeos
   };
 }
 
@@ -54,6 +59,10 @@ export function addCasualties(attackerStats, victimStats, losses) {
     victimStats.casualtiesSuffered[u] += n;
     if (attackerStats) attackerStats.casualtiesCaused[u] += n;
   }
+}
+
+export function noteFood(stats, food) {
+  if (food > stats.maxFood) stats.maxFood = food;
 }
 
 export function totalCasualties(units) {

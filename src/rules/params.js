@@ -16,7 +16,6 @@ const DEFAULTS = {
     assassins: [0, 1],
   },
 
-  maxCatapults: 6,
   maxTurnsPerPlayer: 24, // límite de turnos por jugador
   finalPhaseTurns: 6, // últimos turnos por jugador que forman la fase final
   eventEvery: 4, // un evento aleatorio cada N turnos globales
@@ -29,18 +28,19 @@ const DEFAULTS = {
     foodWeight: { villagers: 1, soldiers: 2, archers: 2, guards: 2, assassins: 2 },
     starvationRate: 0.1,
     trainCost: 2, // oro por soldado
-    repairCostPerHp: 1,
+    repairCostPerHp: 0.5,
   },
 
   // Mercado (research §6)
   market: {
-    basePrice: { food: 20, bow: 12, catapult: 1500, guard: 250, assassin: 1000 },
+    basePrice: { food: 20, bow: 24, catapult: 1500, guard: 250, assassin: 1000 },
     foodLot: 100, // una unidad de compra de comida son 100 de comida
     multMin: 0.75,
     multMax: 1.25,
     stepRange: 0.08, // variación aleatoria máxima por turno
     reversion: 0.2, // tirón hacia 1,0 en cada turno
     startSpread: 0.08,
+    catapultPriceGrowth: 0.1, // recargo por cada catapulta que ya se tiene (spec 002 FR-031)
   },
 
   // Combate (research §7)
@@ -52,7 +52,8 @@ const DEFAULTS = {
     archers: {
       perArcher: 5,
       roll: [0.7, 1.3],
-      split: { villagers: 0.6, soldiers: 0.25, archers: 0.15 },
+      // La cuota de soldados es el 15 % de la de la v0 (0,25 × 0,15). El sobrante NO se reasigna (spec 002 FR-009).
+      split: { villagers: 0.6, soldiers: 0.0375, archers: 0.15 },
     },
     catapults: {
       damage: 500,
@@ -63,9 +64,19 @@ const DEFAULTS = {
 
   // Infiltración, probabilidades por duelo (research §7). Suman 1.
   infiltration: {
-    assassinDies: 0.06,
+    assassinDies: 0.06, // probabilidad base de morir por duelo (con 10 guardias o menos)
     killsGuard: 0.6,
     // el resto es «evade al guardia»
+    // Curva de dificultad (spec 002 FR-020): más guardias, más probabilidad de morir por duelo
+    growthFromGuards: 10, // a partir de cuántos guardias empieza a crecer
+    dieGrowthPerGuard: 0.004, // cuánto crece por cada guardia por encima del umbral
+    dieCap: 0.9, // tope de la probabilidad de morir por duelo (FR-022)
+  },
+
+  // Daños colaterales de los ataques a distancia (spec 002 FR-028 a FR-030), por unidad enviada
+  collateral: {
+    archers: { guard: 0.0004, assassin: 0.0001, catapult: 0 },
+    catapults: { guard: 0.06, assassin: 0.02, catapult: 0.04 },
   },
 
   // Fase final (research §8)
@@ -87,11 +98,13 @@ const DEFAULTS = {
     assassins: 300,
   },
 
-  // Reyes (research §14.3)
+  // Reyes (spec 002, FR-011)
   kings: {
     treasurer: { goldMult: 1.1 },
-    warrior: { invasionCasualtyMult: 1.1 },
-    sage: { killsGuardMult: 0.8 },
+    // El Sabio: el asesino enemigo mata más guardias pero también muere más por duelo
+    sage: { killsGuardMult: 1.2, assassinDiesMult: 1.2 },
+    archer: { archerCasualtyMult: 1.05 },
+    besieger: { catapultMult: 1.05 },
   },
 
   // Eventos aleatorios (research §14.1)
@@ -105,7 +118,13 @@ const DEFAULTS = {
     desertionRate: 0.1,
   },
 
-  achievements: { treasureGold: 20000, veteranGames: 10, noLossesSoldiers: 0 },
+  // Umbrales de los logros (spec 002 FR-016); son estimaciones que se ajustan con partidas reales
+  achievements: {
+    treasureGold: 20000, veteranGames: 10, noLossesSoldiers: 0,
+    granaryFood: 50000, builderHp: 10000, frugalGold: 10000, arrowsKills: 5000,
+    demolisherDamage: 8000, guardHunterKills: 20, lightningRounds: 10,
+    regularGames: 25, unbeatenStreak: 5, collectorCount: 11,
+  },
 
   ai: { turnPauseMs: 900 },
 };

@@ -36,7 +36,7 @@ export function castleSVG(frac, color = '#4a86e0') {
   </svg>`;
 }
 
-export const KING_ICON = { treasurer: '👑💰', warrior: '👑⚔️', sage: '👑📜' };
+export const KING_ICON = { treasurer: '👑💰', sage: '👑📜', archer: '👑🏹', besieger: '👑🪨' };
 
 export const UNIT_ICON = {
   villagers: '🧑‍🌾',

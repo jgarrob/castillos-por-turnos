@@ -5,6 +5,7 @@
 import { getParams } from '../rules/params.js';
 import { makeRng } from '../rules/rng.js';
 import { validateAction, limits } from '../rules/actions.js';
+import { catapultUnitPrice } from '../rules/market.js';
 import { foodConsumption, goldIncome } from '../rules/turn.js';
 import { previewInvasion, previewInfiltration, previewCatapults } from '../rules/combat.js';
 import { computeScore } from '../rules/scoring.js';
@@ -106,26 +107,27 @@ function candidates(state, level, tend) {
   // ---- Compras militares ----
   if (lim.buy.catapult > 0) {
     let s = 34 - (me.catapults * 3) + (round > 3 ? 8 : 0);
-    if (me.gold < prices.catapult * 1.2) s -= 6;
+    const unit = catapultUnitPrice(state, idx, 0); // el precio crece con las que ya tiene
+    if (me.gold < unit * 1.2) s -= 6;
+    if (me.catapults >= 8) s -= 10 + (me.catapults - 8) * 3; // con el precio creciente compensa menos acumular
     add({ type: 'buy', item: 'catapult', qty: 1 }, s);
   }
   if (lim.buy.assassin > 0) {
     let s = me.assassins === 0 ? 24 : 6;
-    if (foe.guards > 22) s -= 14;
+    if (foe.guards > 18) s -= 16; // con la curva nueva, más de ~18 guardias dejan el éxito por debajo del 15 %
     add({ type: 'buy', item: 'assassin', qty: 1 }, s);
   }
   if (lim.buy.guard > 0) {
     let s = 8;
     if (foe.assassins > 0) s = 52;
     if (smart && tend.assassin > 0.2) s += 26;
-    if (me.guards >= 40) s -= 25;
+    if (me.guards >= 25) s -= 25; // con más de 25 guardias el asesino rival casi nunca llega al rey
     const qty = clampInt(Math.min(lim.buy.guard, 8), 1, lim.buy.guard);
     add({ type: 'buy', item: 'guard', qty }, s);
   }
   if (lim.buy.bow > 0) {
     let s = 18 + (round <= 6 ? 6 : 0);
-    if (me.archers > 1500) s -= 14;
-    const qty = clampInt(Math.min(lim.buy.bow, Math.floor(me.gold * 0.5 / prices.bow), 600), 1, lim.buy.bow);
+    const qty = clampInt(Math.min(lim.buy.bow, Math.floor(me.gold * 0.5 / prices.bow)), 1, lim.buy.bow);
     add({ type: 'buy', item: 'bow', qty }, s);
   }
 

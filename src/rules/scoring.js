@@ -18,6 +18,12 @@ export function computeScore(player) {
 /** Cierra la partida: `winner` es 0, 1 o null (empate). `reason` según data-model.md · GameResult. */
 export function finishGame(state, winner, reason) {
   state.phase = 'ended';
+  // Puntos de cada jugador en la ronda central, para el logro «Remontada»
+  for (const p of state.players) {
+    p.stats.scoreAtMidgame = state.midgame
+      ? { self: state.midgame.scores[p.id], foe: state.midgame.scores[1 - p.id] }
+      : null;
+  }
   state.result = {
     winner,
     reason,

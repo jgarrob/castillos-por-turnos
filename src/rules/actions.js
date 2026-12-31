@@ -3,13 +3,13 @@
 
 import { getParams } from './params.js';
 import { assertInvariants } from './state.js';
-import { startTurn, endTurn, UNIT_NAME } from './turn.js';
-import { unitYield } from './market.js';
+import { startTurn, endTurn, UNIT_NAME, foodConsumption } from './turn.js';
+import { unitYield, catapultCost, catapultUnitPrice, maxAffordableCatapults } from './market.js';
 import { finishGame } from './scoring.js';
 import {
   resolveInvasion, resolveArchers, resolveCatapults, resolveInfiltration,
 } from './combat.js';
-import { addAction, addSpent, addCasualties, totalCasualties } from './stats.js';
+import { addAction, addSpent, addCasualties, totalCasualties, noteFood } from './stats.js';
 import { fmt } from '../ui/format.js';
 
 export const ATTACK_TYPES = ['invade', 'shoot', 'bombard', 'infiltrate'];
@@ -20,9 +20,23 @@ export { endTurn };
 
 const isInt = (n) => Number.isInteger(n);
 
+/** Oro por punto de vida (puede ser decimal, por ejemplo 0,5; el doble en la fase final). */
 function repairUnitCost(state) {
   const p = getParams();
   return p.economy.repairCostPerHp * (state.phase === 'final' ? p.finalPhase.repairCostMult : 1);
+}
+
+/** Oro necesario para recuperar `hp` puntos enteros: siempre un entero (spec 002 FR-015). */
+export function repairCost(state, hp) {
+  return Math.ceil(hp * repairUnitCost(state) - 1e-9);
+}
+
+/** Puntos de vida enteros que se recuperan con `gold` de oro. */
+function repairHpFor(state, gold, missing) {
+  const unit = repairUnitCost(state);
+  let hp = Math.min(missing, Math.floor(gold / unit + 1e-9));
+  while (hp > 0 && repairCost(state, hp) > gold) hp--; // por redondeos
+  return hp;
 }
 
 /** Cantidades máximas permitidas para cada acción del jugador actual (las usa la interfaz). */
@@ -34,7 +48,7 @@ export function limits(state) {
   for (const item of BUY_ITEMS) {
     let max = Math.floor(me.gold / prices[item]);
     if (item === 'bow') max = Math.min(max, me.villagers);
-    if (item === 'catapult') max = Math.min(max, Math.max(0, p.maxCatapults - me.catapults));
+    if (item === 'catapult') max = maxAffordableCatapults(state, state.currentPlayer); // coste creciente, sin tope
     buy[item] = Math.max(0, max);
   }
   const missing = me.castleMaxHp - me.castleHp;
@@ -42,7 +56,7 @@ export function limits(state) {
   return {
     buy,
     train: Math.max(0, Math.min(me.villagers, Math.floor(me.gold / p.economy.trainCost))),
-    repairGold: missing > 0 ? Math.min(me.gold, missing * unit) : 0,
+    repairGold: missing > 0 ? Math.min(me.gold, repairCost(state, missing)) : 0,
     repairUnitCost: unit,
     invade: me.soldiers,
     shoot: me.archers,
@@ -72,13 +86,10 @@ export function validateAction(state, action) {
     case 'buy': {
       if (!BUY_ITEMS.includes(action.item)) return fail('Artículo desconocido.');
       if (!isInt(action.qty) || action.qty < 1) return fail('Indica una cantidad entera de al menos 1.');
-      if (action.item === 'catapult' && me.catapults + action.qty > p.maxCatapults) {
-        return fail(`No puedes tener más de ${p.maxCatapults} catapultas (ya tienes ${me.catapults}).`);
-      }
       if (action.item === 'bow' && action.qty > me.villagers) {
         return fail(`Cada arco convierte a un aldeano en arquero y solo te quedan ${fmt(me.villagers)} aldeanos.`);
       }
-      const cost = prices[action.item] * action.qty;
+      const cost = action.item === 'catapult' ? catapultCost(state, state.currentPlayer, action.qty) : prices[action.item] * action.qty;
       if (cost > me.gold) return fail(`Oro insuficiente: cuesta ${fmt(cost)} y tienes ${fmt(me.gold)}.`);
       return { ok: true };
     }
@@ -95,7 +106,7 @@ export function validateAction(state, action) {
       if (me.castleHp >= me.castleMaxHp) return fail('Tu castillo no está dañado.');
       if (!isInt(action.gold) || action.gold < 1) return fail('Indica una cantidad de oro entera de al menos 1.');
       if (action.gold > me.gold) return fail(`Oro insuficiente: tienes ${fmt(me.gold)}.`);
-      if (action.gold < repairUnitCost(state)) return fail('Esa cantidad de oro no basta para reparar ni un punto de vida.');
+      if (repairHpFor(state, action.gold, me.castleMaxHp - me.castleHp) < 1) return fail('Esa cantidad de oro no basta para reparar ni un punto de vida.');
       return { ok: true };
     }
 
@@ -176,15 +187,70 @@ function checkVictory(state, actorIdx, events, flags) {
 }
 
 /**
- * Valida y resuelve la acción del jugador actual. Devuelve { state, events, ended, ok, reason }.
- * Si es inválida el estado no cambia y no se consume el turno.
+ * Estimación de una compra de comida (spec 002 FR-004 a FR-007). `units` son unidades de comida
+ * (múltiplos de `foodLot`), no lotes. No modifica el estado.
+ * Devuelve { food, gold, turnsCovered, turnsTotal, starvesNext } o null si la cantidad no es válida.
+ */
+export function foodPurchasePreview(state, units) {
+  const lot = getParams().market.foodLot;
+  if (!Number.isInteger(units) || units < lot || units % lot !== 0) return null;
+  const me = state.players[state.currentPlayer];
+  const lots = units / lot;
+  const need = foodConsumption(me);
+  const gold = lots * state.market.prices.food;
+  return {
+    food: units,
+    gold,
+    lots,
+    turnsCovered: need > 0 ? units / need : null,
+    turnsTotal: need > 0 ? (me.food + units) / need : null,
+    starvesNext: me.food < need && me.food + units < need,
+    starvesNow: me.food < need,
+    consumption: need,
+  };
+}
+
+/** Aplica las muertes colaterales de un ataque a distancia (guardias, asesinos y catapultas del rival). */
+function applyCollateral(me, foe, col, events) {
+  if (!col) return;
+  const partes = [];
+  if (col.guards > 0) {
+    foe.guards -= col.guards;
+    me.stats.guardsKilled += col.guards;
+    partes.push(`${fmt(col.guards)} guardias reales`);
+  }
+  if (col.assassins > 0) {
+    foe.assassins -= col.assassins;
+    me.stats.assassinsKilled += col.assassins;
+    partes.push(`${fmt(col.assassins)} asesinos`);
+  }
+  if (col.catapults > 0) {
+    foe.catapults -= col.catapults;
+    me.stats.catapultsDestroyed += col.catapults;
+    partes.push(`${fmt(col.catapults)} catapultas`);
+  }
+  if (partes.length) {
+    events.push({ kind: 'casualties', target: foe.id, amount: col.guards + col.assassins + col.catapults, text: `¡Daño colateral! ${me.name} acaba también con ${partes.join(', ')} de ${foe.name}.` });
+  }
+}
+
+/**
+ * Resuelve la acción del jugador actual. Devuelve { state, events, ended, ok, reason }.
+ *
+ * Orden garantizado (contrato rules-engine.md, spec 002 FR-001 y FR-002):
+ *   1. se arranca el turno si no estaba arrancado (cobro de oro, comida, precios, eventos, fase final);
+ *   2. se valida la acción con el estado ya actualizado;
+ *   3. si es inválida no se consume la acción (solo ha podido arrancar el turno, que es idempotente);
+ *   4. si es válida se resuelve y se comprueba el fin de partida.
+ * Así la partida real y la repetición recorren exactamente el mismo camino.
  */
 export function applyAction(state, action) {
-  const v = validateAction(state, action);
-  if (!v.ok) return { state, events: [], ended: state.phase === 'ended', ok: false, reason: v.reason };
-
   let startEvents = [];
-  if (!state.turnStarted) startEvents = startTurn(state).events;
+  const canStart = state.phase !== 'ended' && !state.turnStarted && (action?.player == null || action.player === state.currentPlayer);
+  if (canStart) startEvents = startTurn(state).events;
+
+  const v = validateAction(state, action);
+  if (!v.ok) return { state, events: [], startEvents, ended: state.phase === 'ended', ok: false, reason: v.reason };
 
   const p = getParams();
   const idx = state.currentPlayer;
@@ -202,12 +268,13 @@ export function applyAction(state, action) {
       break;
 
     case 'buy': {
-      const cost = prices[action.item] * action.qty;
+      const cost = action.item === 'catapult' ? catapultCost(state, idx, action.qty) : prices[action.item] * action.qty;
       me.gold -= cost;
       addSpent(me.stats, cost);
       if (action.item === 'food') {
         const gained = action.qty * unitYield('food');
         me.food += gained;
+        noteFood(me.stats, me.food);
         events.push({ kind: 'purchase', target: idx, amount: gained, text: `${me.name} compra ${fmt(gained)} de comida por ${fmt(cost)} de oro.` });
       } else if (action.item === 'bow') {
         me.villagers -= action.qty;
@@ -216,7 +283,8 @@ export function applyAction(state, action) {
       } else {
         const field = { catapult: 'catapults', guard: 'guards', assassin: 'assassins' }[action.item];
         me[field] += action.qty;
-        events.push({ kind: 'purchase', target: idx, amount: action.qty, text: `${me.name} compra ${fmt(action.qty)} ${ITEM_NAME[action.item]} por ${fmt(cost)} de oro.` });
+        const sig = action.item === 'catapult' ? ` La siguiente catapulta le costará ${fmt(catapultUnitPrice(state, idx, 0))} de oro.` : '';
+        events.push({ kind: 'purchase', target: idx, amount: action.qty, text: `${me.name} compra ${fmt(action.qty)} ${ITEM_NAME[action.item]} por ${fmt(cost)} de oro.${sig}` });
       }
       break;
     }
@@ -232,10 +300,9 @@ export function applyAction(state, action) {
     }
 
     case 'repair': {
-      const unit = repairUnitCost(state);
       const missing = me.castleMaxHp - me.castleHp;
-      const hp = Math.min(missing, Math.floor(action.gold / unit));
-      const cost = hp * unit;
+      const hp = repairHpFor(state, action.gold, missing);
+      const cost = repairCost(state, hp);
       me.gold -= cost;
       addSpent(me.stats, cost);
       me.castleHp += hp;
@@ -272,7 +339,9 @@ export function applyAction(state, action) {
       const r = resolveArchers(state, idx, action.archers);
       for (const [u, n] of Object.entries(r.losses)) foe[u] -= n;
       addCasualties(me.stats, foe.stats, r.losses);
+      me.stats.archerKills += totalCasualties(r.losses);
       events.push({ kind: 'casualties', target: foe.id, amount: totalCasualties(r.losses), text: `${me.name} dispara con ${fmt(r.sent)} arqueros: ${foe.name} sufre ${lossText(r.losses)}.` });
+      applyCollateral(me, foe, r.collateral, events);
       break;
     }
 
@@ -288,6 +357,7 @@ export function applyAction(state, action) {
       if (totalCasualties(r.losses) > 0) {
         events.push({ kind: 'casualties', target: foe.id, amount: totalCasualties(r.losses), text: `Las piedras también matan a ${lossText(r.losses)}.` });
       }
+      applyCollateral(me, foe, r.collateral, events);
       break;
     }
 

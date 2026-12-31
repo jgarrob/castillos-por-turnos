@@ -32,7 +32,7 @@ export const STEPS = [
     icon: '🛒',
     body: [
       'En el mercado compras comida, arcos, catapultas, guardias reales y asesinos. Los precios suben y bajan cada turno: ▲ más caro, ▼ más barato.',
-      'Cada arco convierte a un aldeano en arquero. Las catapultas son muy caras y hay un máximo por jugador.',
+      'Cada arco convierte a un aldeano en arquero. Las catapultas son muy caras y cada una cuesta más cuantas más tengas.',
       '«Reclutar» convierte aldeanos en soldados; «Reconstruir» recupera vida del castillo a cambio de oro.',
     ],
   },
@@ -50,6 +50,7 @@ export const STEPS = [
     icon: '🗡️',
     body: [
       'Un asesino se enfrenta uno a uno a los guardias reales del rival. En cada duelo puede evadir al guardia, matarlo o morir. Si supera a todos, mata al rey y ganas.',
+      'Cuantos más guardias reales tenga el rival, mucho más difícil es que un asesino llegue hasta el rey.',
       'Hay tres vías de victoria: destruir el castillo, invadirlo con éxito o asesinar al rey.',
       'Si se acaban las rondas, gana quien tenga más puntos. Al final hay una FASE FINAL con reglas que aceleran la partida.',
       'Ahora practica con una partida corta. ¡Suerte!',

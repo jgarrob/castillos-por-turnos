@@ -4,7 +4,8 @@ import { h } from './dom.js';
 import { KING_INFO } from '../rules/kings.js';
 import { KING_ICON } from '../../assets/art.js';
 
-const IDS = ['treasurer', 'warrior', 'sage'];
+import { KING_IDS } from '../rules/kings.js';
+const IDS = KING_IDS;
 
 export function kingSelectView({ names, isAI, onDone, onBack }) {
   const picks = [null, null];

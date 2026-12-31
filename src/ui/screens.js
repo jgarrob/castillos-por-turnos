@@ -141,7 +141,7 @@ export function endScreen({ state, newAchievements, onMenu, onAgain, onReplay })
         h('button', { class: 'btn', onclick: onMenu }, '☰ Menú'))));
 }
 
-export function settingsScreen({ settings, unlocked, onChange, onClear, onBack, onAchReset }) {
+export function settingsScreen({ settings, unlocked, progress, onChange, onClear, onBack, onAchReset }) {
   const row = (label, control) => h('label', { class: 'setting' }, label, control);
   const sound = h('input', { type: 'checkbox', checked: settings.sound !== false, onchange: (e) => onChange({ sound: e.target.checked }) });
   const speed = h('select', { onchange: (e) => onChange({ animationSpeed: e.target.value }) },
@@ -153,7 +153,10 @@ export function settingsScreen({ settings, unlocked, onChange, onClear, onBack, 
       row('Sonido', sound),
       row('Velocidad de las animaciones', speed),
       h('h3', {}, '🏅 Logros'),
-      h('div', { class: 'ach-list' }, Object.entries(ACHIEVEMENTS).map(([id, a]) => h('div', { class: `ach ${have.has(id) ? 'got' : ''}` }, h('strong', {}, `${have.has(id) ? '✔' : '🔒'} ${a.name}`), h('small', {}, a.desc)))),
+      h('p', { class: 'hint' }, `${have.size} de ${Object.keys(ACHIEVEMENTS).length} logros obtenidos`, progress ? ` · Partidas contra la IA: ${progress.gamesPlayed} · Racha de victorias: ${progress.winStreak}` : ''),
+      ...[...new Set(Object.values(ACHIEVEMENTS).map((a) => a.group))].map((group) => h('div', {},
+        h('h4', { class: 'ach-group' }, group),
+        h('div', { class: 'ach-list' }, Object.entries(ACHIEVEMENTS).filter(([, a]) => a.group === group).map(([id, a]) => h('div', { class: `ach ${have.has(id) ? 'got' : ''}` }, h('strong', {}, `${have.has(id) ? '✔' : '🔒'} ${a.name}`), h('small', {}, a.desc)))))),
       h('div', { class: 'row-buttons' },
         h('button', { class: 'btn', onclick: onBack }, '← Volver'),
         h('button', { class: 'btn danger', onclick: onClear }, '🗑 Borrar datos guardados'))));

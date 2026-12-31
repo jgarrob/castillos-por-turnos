@@ -6,6 +6,7 @@ export const KEYS = {
   history: 'jct.history.v1',
   achievements: 'jct.achievements.v1',
   settings: 'jct.settings.v1',
+  progress: 'jct.progress.v1',
 };
 
 const VERSION = 1;

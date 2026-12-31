@@ -7,7 +7,12 @@ import { createStats } from './stats.js';
 import { initialMarket } from './market.js';
 
 export const UNIT_FIELDS = ['villagers', 'soldiers', 'archers', 'catapults', 'guards', 'assassins'];
-export const KINGS = ['treasurer', 'warrior', 'sage'];
+export const KINGS = ['treasurer', 'sage', 'archer', 'besieger'];
+
+/** Cualquier rey desconocido o retirado (por ejemplo 'warrior') se trata como El Tesorero. */
+export function normalizeKing(king) {
+  return KINGS.includes(king) ? king : 'treasurer';
+}
 
 function rollStart(state) {
   const r = getParams().start;
@@ -86,8 +91,8 @@ export function createGame(options = {}) {
   const startA = options.fixedStart ? { ...options.fixedStart } : rollStart(state);
   const startB = options.fixedStart ? { ...options.fixedStart } : rollStart(state);
   state.players = [
-    makePlayer(0, false, names[0], kings[0], startA),
-    makePlayer(1, mode === 'hva', names[1], kings[1], startB),
+    makePlayer(0, false, names[0], normalizeKing(kings[0]), startA),
+    makePlayer(1, mode === 'hva', names[1], normalizeKing(kings[1]), startB),
   ];
   state.market = initialMarket(state);
   // Quién empieza: se sortea con la semilla (aclaración U2)
@@ -117,9 +122,6 @@ export function assertInvariants(state) {
       if (v < 0) throw new Error(`Jugador ${pl.id}: ${f} es negativo (${v})`);
     }
     if (pl.castleHp > pl.castleMaxHp) throw new Error(`Jugador ${pl.id}: castleHp supera castleMaxHp`);
-    if (pl.catapults > p.maxCatapults && !state.options?.fixedStart) {
-      throw new Error(`Jugador ${pl.id}: catapults (${pl.catapults}) supera el máximo ${p.maxCatapults}`);
-    }
   }
   return true;
 }

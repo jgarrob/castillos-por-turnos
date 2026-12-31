@@ -11,3 +11,11 @@ export function fmt(n) {
 export function pct(p) {
   return `${Math.round(p * 100)} %`;
 }
+
+/** Número con una cifra decimal y coma (por ejemplo 0,5); sin decimales si es entero. */
+export function fmtDec(n) {
+  const v = Math.round((Number(n) || 0) * 10) / 10;
+  if (Number.isInteger(v)) return fmt(v);
+  const [int, dec] = String(Math.abs(v).toFixed(1)).split('.');
+  return (v < 0 ? '-' : '') + fmt(Number(int)) + ',' + dec;
+}

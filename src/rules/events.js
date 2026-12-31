@@ -79,14 +79,10 @@ export function rollEvent(state) {
   }
 
   const event = { id, turn: state.turn, text: headline, effects };
-  events.unshift({ kind: 'randomEvent', target: null, amount: 0, text: `${EVENT_INFO[id].icon} ${headline}` });
-  // Evitar duplicar el titular cuando el evento ya lo añadió como único efecto
-  const seen = new Set();
-  const unique = events.filter((ev) => {
-    const key = `${ev.kind}|${ev.text}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+  // El titular lleva un icono; si algún efecto ya dice lo mismo (sin el icono), no se repite
+  const sinIcono = (t) => String(t).replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '').trim();
+  const titular = { kind: 'randomEvent', target: null, amount: 0, text: `${EVENT_INFO[id].icon} ${headline}` };
+  const repetido = events.some((ev) => sinIcono(ev.text) === sinIcono(titular.text));
+  const unique = repetido ? events : [titular, ...events];
   return { event, events: unique };
 }

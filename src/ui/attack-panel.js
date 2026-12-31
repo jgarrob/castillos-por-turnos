@@ -9,6 +9,18 @@ import { UNIT_ICON } from '../../assets/art.js';
 
 const range = (r) => (r[0] === r[1] ? fmt(r[0]) : `${fmt(r[0])} – ${fmt(r[1])}`);
 
+/** Línea de daño colateral: probabilidad de que caiga al menos uno y número esperado (FR-030). */
+function collateralLine(c) {
+  const parts = [];
+  const one = (label, v) => {
+    if (!v || v.perUnit <= 0) return;
+    const exp = v.expected < 0.1 ? '<0,1' : String(Math.round(v.expected * 10) / 10).replace('.', ',');
+    parts.push(`${label}: ${pct(v.chance)} de que caiga alguno (≈ ${exp})`);
+  };
+  one('Guardias', c.guards); one('Asesinos', c.assassins); one('Catapultas', c.catapults);
+  return h('div', { class: 'collateral' }, '🎯 Daño colateral posible → ', parts.length ? parts.join(' · ') : 'ninguno (el rival no tiene esas unidades)');
+}
+
 function row({ icon, title, note, max, def, preview, label, field, onGo, locked, extra }) {
   const input = h('input', { type: 'number', min: 1, max: Math.max(1, max), value: Math.min(def, max) || 1, class: 'qty' });
   const prev = h('div', { class: 'preview' });
@@ -48,11 +60,14 @@ export function attackPanel(state, onAction, locked) {
 
   const shoot = row({
     icon: UNIT_ICON.archers, title: 'Disparar con arqueros', field: true, max: lim.shoot, def: lim.shoot, label: 'Disparar',
-    note: 'Causa bajas sobre todo entre los aldeanos enemigos (60 % aldeanos, 25 % soldados, 15 % arqueros).',
+    note: 'Causan bajas sobre todo entre los aldeanos enemigos y casi ninguna entre los soldados. Con pequeña probabilidad también matan guardias y asesinos.',
     locked, onGo: (n) => onAction({ type: 'shoot', archers: n }),
     preview: (n) => {
       const pv = previewArchers(state, idx, n);
-      return [h('div', {}, 'Bajas esperadas: ', h('b', {}, range(pv.casualties)))];
+      return [
+        h('div', {}, 'Bajas esperadas: ', h('b', {}, range(pv.casualties)), ` (aldeanos ${range(pv.byUnit.villagers)}, soldados ${range(pv.byUnit.soldiers)}, arqueros ${range(pv.byUnit.archers)})`),
+        collateralLine(pv.collateral),
+      ];
     },
   });
 
@@ -62,7 +77,10 @@ export function attackPanel(state, onAction, locked) {
     locked, onGo: (n) => onAction({ type: 'bombard', catapults: n }),
     preview: (n) => {
       const pv = previewCatapults(state, idx, n);
-      return [h('div', {}, 'Daño al castillo: ', h('b', {}, range(pv.damage)), ` · Bajas de población: ${fmt(pv.casualties)}`)];
+      return [
+        h('div', {}, 'Daño al castillo: ', h('b', {}, range(pv.damage)), ` · Bajas de población: ${fmt(pv.casualties)}`),
+        collateralLine(pv.collateral),
+      ];
     },
   });
 
@@ -73,7 +91,7 @@ export function attackPanel(state, onAction, locked) {
     h('div', { class: 'buy' }, h('button', { class: 'btn danger', disabled: locked || lim.infiltrate < 1, onclick: () => onAction({ type: 'infiltrate' }) }, 'Infiltrar')),
     h('div', { class: 'max-note' }, lim.infiltrate < 1 ? 'No tienes ningún asesino.' : `Asesinos disponibles: ${fmt(me.assassins)} (se envía 1)`),
     h('div', { class: 'preview' },
-      h('div', {}, 'Cada duelo: ', h('b', {}, `${pct(pvI.odds.kill)} mata al guardia`), ' · ', h('b', {}, `${pct(pvI.odds.evade)} lo evade`), ' · ', h('b', {}, `${pct(pvI.odds.die)} muere`)),
+      h('div', {}, 'Cada duelo: ', h('b', {}, `${pct(pvI.odds.kill)} mata al guardia`), ' · ', h('b', {}, `${pct(pvI.odds.evade)} lo evade`), ' · ', h('b', {}, `${pct(pvI.odds.die)} muere`), ' (cuantos más guardias, más probabilidad de morir)'),
       h('div', { class: `chance ${pvI.successChance > 0.5 ? 'good' : pvI.successChance > 0.15 ? 'mid' : 'bad'}` }, `Probabilidad de llegar hasta el rey: ${pct(pvI.successChance)}`)));
 
   return h('div', { class: 'action-tab' },

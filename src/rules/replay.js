@@ -10,7 +10,7 @@ export function replay(initialOptions, log) {
   const states = [cloneState(state)];
   for (const entry of log) {
     const res = applyAction(state, { ...entry.action, player: entry.player });
-    if (!res.ok) throw new Error(`La repetición falló en el turno ${entry.turn}: ${res.reason}`);
+    if (!res.ok) throw new Error(`La repetición falló en el turno ${entry.turn} (jugador ${entry.player + 1}, acción ${JSON.stringify(entry.action)}): ${res.reason}`);
     if (state.phase !== 'ended') endTurn(state);
     states.push(cloneState(state));
   }

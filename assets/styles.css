@@ -193,3 +193,12 @@ details { margin-top: 8px; color: var(--text-dim); }
 .replay-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 .replay-event { margin: 8px 0; max-height: 200px; overflow: auto; }
 .replay-pos { padding: 0 8px; font-weight: 700; }
+
+/* ---------- v0.1 ---------- */
+.food-preview { line-height: 1.5; }
+.food-warn { color: #ffb3a8; font-weight: 700; }
+.food-ok { color: #7ddc7d; font-weight: 700; }
+.collateral { margin-top: 4px; color: var(--text-dim); font-size: .82rem; }
+.ach-group { margin: 12px 0 4px; color: var(--gold); text-align: left; }
+.king-cards { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.ach-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }

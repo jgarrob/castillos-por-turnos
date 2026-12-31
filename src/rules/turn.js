@@ -8,7 +8,8 @@ import { finishByPoints } from './scoring.js';
 import { goldMult } from './kings.js';
 import { roundOf, assertInvariants } from './state.js';
 import { fmt } from '../ui/format.js';
-import { addEarned, noteGold } from './stats.js';
+import { addEarned, noteGold, noteFood } from './stats.js';
+import { computeScore } from './scoring.js';
 
 const STARVATION_ORDER = ['villagers', 'soldiers', 'archers', 'guards', 'assassins'];
 export const UNIT_NAME = {
@@ -111,6 +112,12 @@ export function startTurn(state) {
     state.pendingEvent = null;
   }
 
+  noteFood(me.stats, me.food);
+  // Instantánea de los puntos en la ronda central (logro «Remontada»); se guarda una sola vez
+  const mid = Math.ceil(state.maxTurnsPerPlayer / 2);
+  if (!state.midgame && roundOf(state.turn) >= mid) {
+    state.midgame = { turn: state.turn, scores: [computeScore(state.players[0]), computeScore(state.players[1])] };
+  }
   state.turnStarted = true;
   state.actedThisTurn = false;
   state.turnStartEvents = events;

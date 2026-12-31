@@ -7,7 +7,7 @@ import { applyAction, endTurn, validateAction } from './rules/actions.js';
 import { startTurn } from './rules/turn.js';
 import { chooseAction } from './ai/ai.js';
 import { loadProfile, saveProfile, updateProfile, appendHistory, summarizeGame } from './ai/profile.js';
-import { loadAchievements, saveAchievements, evaluateAchievements } from './rules/achievements.js';
+import { loadAchievements, saveAchievements, evaluateAchievements, loadProgress, saveProgress, updateProgress } from './rules/achievements.js';
 import { load, save, clearAll, KEYS } from './storage.js';
 import { getParams } from './rules/params.js';
 import { play, setSoundEnabled } from './ui/audio.js';
@@ -73,15 +73,15 @@ function goMode(mode) {
 }
 
 function pickAIKing(humanKing, level) {
-  const order = ['treasurer', 'warrior', 'sage'];
+  const order = ['treasurer', 'sage', 'archer', 'besieger'];
   if (level === 'adaptive') {
     const t = loadProfile();
     const w = t.winRoutes || {};
     const total = (w.invasion || 0) + (w.catapults || 0) + (w.assassin || 0);
     if (total > 0 && (w.assassin || 0) / total > 0.3) return 'sage';
-    if (total > 0 && (w.invasion || 0) / total > 0.5) return 'warrior';
+    if (total > 0 && (w.catapults || 0) / total > 0.4) return 'besieger';
   }
-  return order[Math.floor(Math.random() * 3)];
+  return order[Math.floor(Math.random() * order.length)];
 }
 
 function goTutorial(step) {
@@ -91,7 +91,7 @@ function goTutorial(step) {
     onPrev: () => goTutorial(step - 1),
     onExit: goMenu,
     onPractice: () => startGame({
-      mode: 'hva', aiLevel: 'easy', names: ['Aprendiz', 'Rey Rival (IA)'], kings: ['treasurer', 'warrior'],
+      mode: 'hva', aiLevel: 'easy', names: ['Aprendiz', 'Rey Rival (IA)'], kings: ['treasurer', 'archer'],
       fixedStart: TUTORIAL_START, maxTurnsPerPlayer: 10, practice: true,
     }),
   }));
@@ -99,7 +99,7 @@ function goTutorial(step) {
 
 function goSettings() {
   show(settingsScreen({
-    settings, unlocked: loadAchievements(),
+    settings, unlocked: loadAchievements(), progress: loadProgress(loadProfile().games),
     onChange: (p) => { saveSettings(p); goSettings(); },
     onClear: () => {
       if (confirm('¿Borrar el perfil de la IA, el historial, los logros y los ajustes guardados?')) { clearAll(); location.reload(); }
@@ -253,10 +253,16 @@ function finalizeGame() {
   if (!game.practice) {
     appendHistory({ ...summarizeGame(result, 0), mode: state.mode, level: state.aiLevel, kings: state.players.map((p) => p.king), seed: state.seed });
     if (state.mode === 'hva') {
-      const prof = updateProfile(loadProfile(), result, 0);
+      const prevProfile = loadProfile();
+      const prof = updateProfile(prevProfile, result, 0);
       saveProfile(prof);
+      const progress = updateProgress(loadProgress(prevProfile.games), result, 0, state.players[0].king);
+      saveProgress(progress);
       const have = loadAchievements();
-      earned = evaluateAchievements(result, have, 0, prof.games);
+      earned = evaluateAchievements(result, progress, 0, have);
+      // «Coleccionista» puede completarse con otro logro de la misma partida: se vuelve a evaluar
+      const second = evaluateAchievements(result, progress, 0, [...have, ...earned]);
+      earned = [...earned, ...second];
       if (earned.length) saveAchievements([...have, ...earned]);
     }
   }
