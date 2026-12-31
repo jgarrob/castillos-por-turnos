@@ -23,6 +23,8 @@ const DEFAULTS = {
   // Economía (research §5)
   economy: {
     goldPerVillager: 0.25,
+    // Aldeanos nuevos que llegan al empezar el turno de cada jugador, [mínimo, máximo] (spec 002 FR-034)
+    villagerArrival: [100, 400],
     foodDivisor: 5,
     // peso de cada tipo de población en el consumo de comida
     foodWeight: { villagers: 1, soldiers: 2, archers: 2, guards: 2, assassins: 2 },
@@ -52,8 +54,9 @@ const DEFAULTS = {
     archers: {
       perArcher: 5,
       roll: [0.7, 1.3],
-      // La cuota de soldados es el 15 % de la de la v0 (0,25 × 0,15). El sobrante NO se reasigna (spec 002 FR-009).
-      split: { villagers: 0.6, soldiers: 0.0375, archers: 0.15 },
+      // Cuotas sobre las bajas pedidas. El sobrante NO se reasigna (spec 002 FR-009).
+      // Aldeanos: 0,60 → 0,30 (−50 %). Soldados: 0,0375 → 0,04125 (+10 % sobre la cuota anterior, 16,5 % de la de la v0).
+      split: { villagers: 0.3, soldiers: 0.04125, archers: 0.15 },
     },
     catapults: {
       damage: 500,

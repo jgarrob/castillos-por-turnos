@@ -17,6 +17,7 @@ import { kingSelectView } from './ui/king-select.js';
 import { replayView } from './ui/replay-view.js';
 import { tutorialView, TUTORIAL_START } from './ui/tutorial.js';
 import { duelsView } from './ui/attack-panel.js';
+import { DEFAULT_TAB } from './ui/tabs.js';
 import { KING_INFO } from './rules/kings.js';
 import { fmt } from './ui/format.js';
 
@@ -113,7 +114,7 @@ function goSettings() {
 function startGame(opts) {
   const state = createGame(opts);
   game = {
-    state, tab: 'market', locked: false, reject: '', banner: '',
+    state, tab: DEFAULT_TAB, locked: false, reject: '', banner: '',
     practice: !!opts.practice, opts,
     log: [{ text: `Empieza la partida (semilla ${state.seed}). Empieza ${state.players[state.currentPlayer].name}.`, cls: 'sys' }],
     profile: opts.mode === 'hva' && !opts.practice ? loadProfile() : null,
@@ -160,7 +161,7 @@ function beginTurn() {
   const special = events.find((e) => e.kind === 'phaseChange') || events.find((e) => e.kind === 'randomEvent') || events.find((e) => e.kind === 'starvation');
   if (special) game.banner = special.text;
   game.reject = '';
-  game.tab = 'market';
+  game.tab = DEFAULT_TAB; // por defecto «Atacar»; para comprar hay que pulsar la pestaña del mercado
   game.locked = false;
 
   // En dos jugadores se muestra una pantalla intermedia (aunque se vea todo, evita acciones por error)

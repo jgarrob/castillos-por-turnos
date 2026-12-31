@@ -9,6 +9,7 @@ import { goldMult } from './kings.js';
 import { roundOf, assertInvariants } from './state.js';
 import { fmt } from '../ui/format.js';
 import { addEarned, noteGold, noteFood } from './stats.js';
+import { int } from './rng.js';
 import { computeScore } from './scoring.js';
 
 const STARVATION_ORDER = ['villagers', 'soldiers', 'archers', 'guards', 'assassins'];
@@ -77,6 +78,15 @@ export function startTurn(state) {
     });
   }
   if (state.phase === 'final') me.stats.turnsInFinalPhase += 1;
+
+  // Llegan aldeanos nuevos antes de cobrar y de comer, para que cuenten ya en este turno (FR-034)
+  const [aMin, aMax] = state.villagerArrival || p.economy.villagerArrival;
+  if (aMax > 0) {
+    const arrived = int(state, aMin, aMax);
+    me.villagers += arrived;
+    me.stats.villagersArrived += arrived;
+    events.push({ kind: 'arrival', target: me.id, amount: arrived, text: `🧑‍🌾 Llegan ${fmt(arrived)} aldeanos nuevos a ${me.name}.` });
+  }
 
   // Economía: oro de los aldeanos
   const income = goldIncome(me);

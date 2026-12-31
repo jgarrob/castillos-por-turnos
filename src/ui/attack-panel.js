@@ -60,7 +60,7 @@ export function attackPanel(state, onAction, locked) {
 
   const shoot = row({
     icon: UNIT_ICON.archers, title: 'Disparar con arqueros', field: true, max: lim.shoot, def: lim.shoot, label: 'Disparar',
-    note: 'Causan bajas sobre todo entre los aldeanos enemigos y casi ninguna entre los soldados. Con pequeña probabilidad también matan guardias y asesinos.',
+    note: 'Causan bajas sobre todo entre los aldeanos enemigos (la mitad que antes) y muy pocas entre los soldados. Con pequeña probabilidad también matan guardias y asesinos.',
     locked, onGo: (n) => onAction({ type: 'shoot', archers: n }),
     preview: (n) => {
       const pv = previewArchers(state, idx, n);

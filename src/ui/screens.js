@@ -9,6 +9,7 @@ import { REASON_TEXT } from '../rules/scoring.js';
 import { totalCasualties } from '../rules/stats.js';
 import { ACHIEVEMENTS } from '../rules/achievements.js';
 import { castleSVG } from '../../assets/art.js';
+import { TABS } from './tabs.js';
 
 export function menuScreen({ onPlay, onTutorial, onSettings, profile }) {
   return h('div', { class: 'screen center menu' },
@@ -68,11 +69,7 @@ export function gameScreen(ctx) {
   const humanTurn = !me.isAI && state.phase !== 'ended';
   const canAct = humanTurn && !locked;
 
-  const tabs = [
-    ['market', '🛒 Mercado y reclutamiento'],
-    ['attack', '⚔️ Atacar'],
-    ['pass', '⏭ Pasar'],
-  ];
+  const tabs = TABS.map((t) => [t.id, t.label]);
 
   let body;
   if (!humanTurn) {

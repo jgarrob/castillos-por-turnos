@@ -66,6 +66,7 @@ export function createGame(options = {}) {
     turn: 1,
     currentPlayer: 0,
     maxTurnsPerPlayer: options.maxTurnsPerPlayer || p.maxTurnsPerPlayer,
+    villagerArrival: options.villagerArrival || p.economy.villagerArrival,
     phase: 'normal',
     players: [],
     market: null,
@@ -83,6 +84,7 @@ export function createGame(options = {}) {
       kings: options.kings || null,
       fixedStart: options.fixedStart || null,
       maxTurnsPerPlayer: options.maxTurnsPerPlayer || null,
+      villagerArrival: options.villagerArrival || null,
     },
   };
 

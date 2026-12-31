@@ -49,7 +49,7 @@ export function playerPanel(state, idx) {
       stat(UNIT_ICON.food, 'Comida', fmt(p.food), `consumo ${fmt(need)} por turno`, turnsFood < 2 ? 'warn' : ''),
       ...ROWS.map(([f, label]) => stat(UNIT_ICON[f], label, fmt(p[f])))),
     h('div', { class: 'income-line' },
-      `+${fmt(goldIncome(p))} 🪙/turno · −${fmt(need)} 🍞/turno`,
+      `+${fmt(goldIncome(p))} 🪙/turno · −${fmt(need)} 🍞/turno · +${fmt(getParams().economy.villagerArrival[0])}–${fmt(getParams().economy.villagerArrival[1])} 🧑‍🌾/turno`,
       turnsFood < 2 ? h('span', { class: 'warn-text' }, ' ⚠ ¡hambruna inminente!') : null)
   );
 }

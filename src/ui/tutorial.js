@@ -13,7 +13,7 @@ export const STEPS = [
     icon: '🏰',
     body: [
       'Cada jugador tiene un castillo con puntos de vida ❤️, un rey 👑 y su población.',
-      'Al empezar tu turno, tus aldeanos 🧑‍🌾 te dan oro 🪙 (un cuarto de oro por aldeano).',
+      'Al empezar tu turno llegan entre 100 y 400 aldeanos nuevos 🧑‍🌾 y todos ellos te dan oro 🪙 (un cuarto de oro por aldeano).',
       'Toda tu población come 🍞 cada turno, y los soldados, arqueros, guardias y asesinos comen el doble. Si falta comida hay hambruna y muere parte de tu gente.',
       'Ves todos los datos de tu rival: aquí no hay secretos.',
     ],

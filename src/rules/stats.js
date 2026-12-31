@@ -32,6 +32,7 @@ export function createStats() {
     scoreAtMidgame: null, // { self, foe } en la ronda central (logro Remontada)
     assassinsKilled: 0, // asesinos rivales muertos por ataques a distancia
     catapultsDestroyed: 0, // catapultas rivales destruidas por bombardeos
+    villagersArrived: 0, // aldeanos que han llegado al empezar sus turnos
   };
 }
 
